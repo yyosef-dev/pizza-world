@@ -417,7 +417,7 @@ header.scrolled{background:rgba(11,10,9,.94);box-shadow:0 10px 30px rgba(0,0,0,.
       <h1><span class="w" style="transition-delay:0.12s">Kosher</span> <span class="w" style="transition-delay:0.18s">pizza</span> <span class="w" style="transition-delay:0.24s">and</span> <span class="w" style="transition-delay:0.30s">Mexican</span> <span class="w" style="transition-delay:0.36s">food</span> <span class="w" style="transition-delay:0.42s">on</span> <span class="w" style="transition-delay:0.48s">Fairfax</span> <span class="w" style="transition-delay:0.54s">since</span> <span class="w em" style="transition-delay:0.60s">1991.</span></h1>
       <p class="lede">A family-run kosher kitchen with three full menus under one roof: classic Italian, Mexican, and pizza by the slice. Vegan and gluten free built in, not bolted on.</p>
       <div class="ctas">
-        <a class="btn btn-p" href="https://slicelife.com/restaurants/ca/los-angeles/90036/pizza-world/menu" target="_blank" rel="noopener">Order Online</a>
+        <button class="btn btn-p" data-open-cart>Order Online</button>
         <a class="btn btn-s" href="#menu">See the menu</a>
       </div>
       <div class="trust">
@@ -592,7 +592,7 @@ header.scrolled{background:rgba(11,10,9,.94);box-shadow:0 10px 30px rgba(0,0,0,.
         <h5>Contact</h5>
         <a href="tel:+13236532896">(323) 653-2896</a>
         <a href="mailto:pizzaworldla@gmail.com">pizzaworldla@gmail.com</a>
-        <a href="https://slicelife.com/restaurants/ca/los-angeles/90036/pizza-world/menu" target="_blank" rel="noopener">Order online</a>
+        <a href="#menu" data-open-cart>Order online</a>
       </div>
       <div>
         <h5>Hours</h5>
@@ -931,7 +931,7 @@ document.addEventListener('click', (e) => {
   const dec = e.target.closest('[data-dec]');
   if (dec) { const i = +dec.dataset.dec; cart[i].qty--; if (cart[i].qty < 1) cart.splice(i, 1); saveCart(); renderCart(); return; }
   if (e.target.closest('[data-close]')) { closeDrawer(); return; }
-  if (e.target.closest('.cartbtn')) { openDrawer(); return; }
+  if (e.target.closest('.cartbtn') || e.target.closest('[data-open-cart]')) { openDrawer(); return; }
   if (e.target.id === 'checkout') { stage = 'checkout'; renderCheckout(); }
 });
 

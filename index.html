@@ -360,6 +360,10 @@ footer a:hover{color:var(--ember)}
 .thanks h3{font-size:24px;margin-bottom:10px}
 .thanks p{color:var(--muted);font-size:14px;margin:0 0 6px}
 .onum{font:700 13px/1 var(--body);letter-spacing:.16em;color:var(--gold);margin:16px 0 4px}
+.payopts{display:flex;gap:8px;flex-wrap:wrap}
+.paynote{font-size:11.5px;line-height:1.5;color:var(--muted);margin:10px 0 0;
+  border-left:2px solid rgba(226,84,42,.5);padding-left:10px}
+#cardbox input{letter-spacing:.04em;font-variant-numeric:tabular-nums}
 /* js reveals */
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
 .reveal.in{opacity:1;transform:none}
@@ -858,16 +862,57 @@ function renderCheckout() {
     </div>
     <div class="field" id="addr-wrap" style="display:none"><label for="o-addr">Delivery address</label><input id="o-addr" autocomplete="street-address" placeholder="Street and apartment"></div>
     <div class="field"><label for="o-notes">Notes</label><textarea id="o-notes" rows="2" placeholder="Allergies, door code, anything else"></textarea></div>
-    <p style="font-size:12px;color:var(--muted);margin:4px 0 0">This demo sends the order to Yosef, not to the restaurant. On a live build it goes to the shop.</p>`;
+
+    <p class="bh" style="margin:18px 0 10px">Payment</p>
+    <div class="chips payopts">
+      <label class="chip" for="p-card"><input type="radio" name="pay" id="p-card" value="card" checked><span>Pay now by card</span></label>
+      <label class="chip" for="p-later"><input type="radio" name="pay" id="p-later" value="later"><span>Pay when you collect</span></label>
+    </div>
+    <div id="cardbox" style="margin-top:14px">
+      <div class="field"><label for="c-num">Card number</label><input id="c-num" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+      <div class="field row">
+        <div><label for="c-exp">Expiry</label><input id="c-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></div>
+        <div><label for="c-cvc">CVC</label><input id="c-cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></div>
+      </div>
+      <div class="field"><label for="c-zip">Billing ZIP</label><input id="c-zip" inputmode="numeric" autocomplete="postal-code" placeholder="90036" maxlength="10"></div>
+      <p class="paynote">Demo mode, no real charge. A live build charges through the shop's own card processor, and the card number never reaches our server, only the last four digits.</p>
+    </div>`;
+
   dfoot.innerHTML = `
     <div class="tot"><span>Total</span><span>${money(total())}</span></div>
-    <button class="btn btn-p wfull" id="send">Place order</button>
+    <button class="btn btn-p wfull" id="send">Pay ${money(total())}</button>
     <button class="btn btn-s wfull" id="back" style="margin-top:8px">Back to order</button>`;
+
   document.getElementById('o-type').addEventListener('change', e => {
     document.getElementById('addr-wrap').style.display = e.target.value === 'delivery' ? 'block' : 'none';
   });
+  document.querySelectorAll('input[name=pay]').forEach(r => r.addEventListener('change', () => {
+    const byCard = document.getElementById('p-card').checked;
+    document.getElementById('cardbox').style.display = byCard ? 'block' : 'none';
+    document.getElementById('send').textContent = byCard ? 'Pay ' + money(total()) : 'Place order';
+  }));
+  const num = document.getElementById('c-num');
+  num.addEventListener('input', () => {
+    const d = num.value.replace(/\D/g, '').slice(0, 16);
+    num.value = d.replace(/(.{4})/g, '$1 ').trim();
+  });
+  const exp = document.getElementById('c-exp');
+  exp.addEventListener('input', () => {
+    const d = exp.value.replace(/\D/g, '').slice(0, 4);
+    exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+  });
   document.getElementById('back').addEventListener('click', () => { stage = 'cart'; renderCart(); });
   document.getElementById('send').addEventListener('click', sendOrder);
+}
+
+function luhn(s) {
+  let sum = 0, alt = false;
+  for (let i = s.length - 1; i >= 0; i--) {
+    let n = parseInt(s[i], 10);
+    if (alt) { n *= 2; if (n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
 }
 
 async function sendOrder() {
@@ -875,32 +920,62 @@ async function sendOrder() {
   const name = document.getElementById('o-name').value.trim();
   const phone = document.getElementById('o-phone').value.trim();
   if (!name || !phone) { alert('Name and phone, so they can reach you about the order.'); return; }
+
+  const byCard = document.getElementById('p-card').checked;
+  let last4 = '';
+  if (byCard) {
+    const digits = document.getElementById('c-num').value.replace(/\D/g, '');
+    const expv = document.getElementById('c-exp').value;
+    const cvc = document.getElementById('c-cvc').value.replace(/\D/g, '');
+    const zip = document.getElementById('c-zip').value.trim();
+    if (digits.length < 15 || !luhn(digits)) { alert('That card number does not look right. Try 4242 4242 4242 4242 in the demo.'); return; }
+    const m = expv.match(/^(\d{2})\/(\d{2})$/);
+    if (!m) { alert('Expiry as MM/YY.'); return; }
+    const mm = +m[1], yy = 2000 + +m[2];
+    const now = new Date();
+    if (mm < 1 || mm > 12 || yy < now.getFullYear() || (yy === now.getFullYear() && mm < now.getMonth() + 1)) {
+      alert('That expiry date has passed.'); return;
+    }
+    if (cvc.length < 3) { alert('CVC is the 3 digits on the back.'); return; }
+    if (!zip) { alert('Billing ZIP, please.'); return; }
+    last4 = digits.slice(-4);
+  }
+
   const payload = {
     name, phone,
     type: document.getElementById('o-type').value,
     when: document.getElementById('o-when').value,
     address: document.getElementById('o-addr') ? document.getElementById('o-addr').value.trim() : '',
     notes: document.getElementById('o-notes').value.trim(),
+    payment: { method: byCard ? 'card' : 'on_collection', last4 },
     items: cart.map(l => ({ name: l.name, note: l.note || '', qty: l.qty, price: l.price }))
   };
-  btn.disabled = true; btn.textContent = 'Sending...';
+
+  btn.disabled = true;
+  btn.textContent = byCard ? 'Charging card...' : 'Sending...';
+  if (byCard) await new Promise(r => setTimeout(r, 900));
+
   let res = null;
   try {
     const r = await fetch(ORDER_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
     res = await r.json();
   } catch (e) { res = { ok: false, error: 'network' }; }
+
   if (res && res.ok) {
-    const num = res.order_id || 'PW-DEMO';
-    dbody.innerHTML = `<div class="thanks"><h3>Order in.</h3>
-      <p>${payload.type === 'delivery' ? 'Delivery' : 'Pickup'} for ${name}, ${payload.when.toLowerCase()}.</p>
-      <p>Total ${money(res.total || total())}</p>
-      <div class="onum">ORDER ${num}</div>
-      <p style="margin-top:14px">A real build sends this straight to the shop and prints it in the kitchen.</p></div>`;
+    const paid = byCard
+      ? 'Paid ' + money(res.total || total()) + ' by card ending ' + last4 + '.'
+      : 'Pay ' + money(res.total || total()) + ' when you collect.';
+    dbody.innerHTML = '<div class="thanks"><h3>Order in.</h3>'
+      + '<p>' + (payload.type === 'delivery' ? 'Delivery' : 'Pickup') + ' for ' + name + ', ' + payload.when.toLowerCase() + '.</p>'
+      + '<p>' + paid + '</p>'
+      + '<div class="onum">ORDER ' + (res.order_id || 'PW-DEMO') + '</div>'
+      + '<p style="margin-top:14px">A receipt goes out by email and text on a live build.</p></div>';
     dfoot.innerHTML = '<button class="btn btn-s wfull" id="again">Start another order</button>';
     document.getElementById('again').addEventListener('click', () => { cart = []; saveCart(); stage = 'cart'; renderCart(); });
     cart = []; saveCart(); renderBadge();
   } else {
-    btn.disabled = false; btn.textContent = 'Place order';
+    btn.disabled = false;
+    btn.textContent = byCard ? 'Pay ' + money(total()) : 'Place order';
     alert('Could not send the order. Try again in a moment.');
   }
 }

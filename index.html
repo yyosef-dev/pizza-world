@@ -469,10 +469,10 @@ header.scrolled{background:rgba(11,10,9,.94);box-shadow:0 10px 30px rgba(0,0,0,.
       <div>
         <p class="bh">Size</p>
         <div class="sizes">
-          <label class="chip" for="s-slice"><input type="radio" name="size" id="s-slice" checked><span>Slice</span></label>
-          <label class="chip" for="s-personal"><input type="radio" name="size" id="s-personal"><span>Personal</span></label>
-          <label class="chip" for="s-medium"><input type="radio" name="size" id="s-medium"><span>Medium</span></label>
-          <label class="chip" for="s-large"><input type="radio" name="size" id="s-large"><span>Large</span></label>
+          <label class="chip" for="s-slice"><input type="radio" name="size" id="s-slice" value="slice" checked><span>Slice</span></label>
+          <label class="chip" for="s-personal"><input type="radio" name="size" id="s-personal" value="personal"><span>Personal</span></label>
+          <label class="chip" for="s-medium"><input type="radio" name="size" id="s-medium" value="medium"><span>Medium</span></label>
+          <label class="chip" for="s-large"><input type="radio" name="size" id="s-large" value="large"><span>Large</span></label>
         </div>
         <p class="bh">Toppings</p>
         <div class="chips"><label class="chip" for="t-mushroom"><input type="checkbox" id="t-mushroom"><span>Mushroom</span></label><label class="chip" for="t-greenpepper"><input type="checkbox" id="t-greenpepper"><span>Green pepper</span></label><label class="chip" for="t-olive"><input type="checkbox" id="t-olive"><span>Olive</span></label><label class="chip" for="t-onion"><input type="checkbox" id="t-onion"><span>Onion</span></label><label class="chip" for="t-tomato"><input type="checkbox" id="t-tomato"><span>Tomato</span></label><label class="chip" for="t-garlic"><input type="checkbox" id="t-garlic"><span>Garlic</span></label><label class="chip" for="t-basil"><input type="checkbox" id="t-basil"><span>Basil</span></label><label class="chip" for="t-jalapeno"><input type="checkbox" id="t-jalapeno"><span>Jalapeno</span></label><label class="chip" for="t-broccoli"><input type="checkbox" id="t-broccoli"><span>Broccoli</span></label><label class="chip" for="t-pineapple"><input type="checkbox" id="t-pineapple"><span>Pineapple</span></label><label class="chip" for="t-banana"><input type="checkbox" id="t-banana"><span>Banana peppers</span></label><label class="chip" data-tier="premium" for="t-xcheese"><input type="checkbox" id="t-xcheese"><span>Extra cheese +</span></label><label class="chip" data-tier="premium" for="t-sauteed"><input type="checkbox" id="t-sauteed"><span>Sauteed onion +</span></label><label class="chip" data-tier="premium" for="t-pepperoni"><input type="checkbox" id="t-pepperoni"><span>Soy pepperoni +</span></label><label class="chip" data-tier="premium" for="t-eggplant"><input type="checkbox" id="t-eggplant"><span>Eggplant +</span></label></div>
@@ -939,7 +939,8 @@ document.addEventListener('click', (e) => {
 const pieAdd = document.getElementById('pie-add');
 if (pieAdd) {
   pieAdd.addEventListener('click', () => {
-    const size = document.querySelector('input[name=size]:checked').value;
+    const sizeEl = document.querySelector('input[name=size]:checked');
+    const size = (sizeEl && (sizeEl.value || sizeEl.id.replace('s-', ''))) || 'slice';
     const s = SIZES[size];
     let price = s.base;
     const tops = [];

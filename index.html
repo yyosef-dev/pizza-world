@@ -945,7 +945,7 @@ if (pieAdd) {
     let price = s.base;
     const tops = [];
     document.querySelectorAll('.chips input:checked').forEach(cb => {
-      const label = cb.parentElement.querySelector('span').textContent;
+      const label = cb.parentElement.querySelector('span').textContent.replace(/\s*\+$/, '');
       const prem = cb.parentElement.dataset.tier === 'premium';
       price += prem ? s.prem : s.reg;
       tops.push(label);
